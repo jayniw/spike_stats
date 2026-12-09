@@ -67,3 +67,13 @@ npx supabase gen types typescript --project-id zssttxbjnmoqwoermlld > src/types/
 - URL: `https://zssttxbjnmoqwoermlld.supabase.co`
 - Project ID: `zssttxbjnmoqwoermlld`
 - Vercel auto-deploys on push to `develop`
+
+## Cambios de lógica de negocio — lineamientos obligatorios
+
+Todo cambio de lógica de negocio debe cumplir `docs/lineamientos-cambios-logica-negocio.md`:
+
+- **Commit legible por humano y máquina**: Conventional Commits con cuerpo obligatorio — qué cambió, por qué, y verificación con comandos/resultados reales.
+- **Puertas verdes antes del push**: `pnpm exec tsc --noEmit` exit 0, tests en verde, smoke del flujo afectado (E2E documentado hasta que exista la suite permanente).
+- **Sin éxito falso**: prohibido dar por verde lo no probado; lo no verificado se declara `NOT VERIFIED: ...`. Los errores de query/red se muestran como error (con reintento), nunca disfrazados de "no encontrado" o vacío.
+- **Riesgo declarado**: `Risk: item N` o `Risk: none` al cerrar; riesgo alto exige verificación independiente.
+- **Trazabilidad**: trabajo grande o diferido lleva ficha en `odd/tasks/<feature>.md` (S#/T#/L#) y cada tarea cerrada registra su commit.
