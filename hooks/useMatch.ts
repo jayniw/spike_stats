@@ -18,7 +18,7 @@ export function useMatch(matchId: string) {
         .from("matches")
         .select("*, home_team:teams!matches_home_team_id_fkey(*), away_team:teams!matches_away_team_id_fkey(*)")
         .eq("id", matchId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
       return data;

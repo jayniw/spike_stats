@@ -2,16 +2,21 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Requirements: Node.js and pnpm (the version is pinned via `packageManager` in `package.json`).
+
+Copy the environment template and fill in the Supabase keys (Supabase Dashboard → Project Settings → API):
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+cp env.example .env.local
+pnpm install
+```
+
+Variables needed (see `env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` (server/scripts only).
+
+Then run the development server:
+
+```bash
 pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.

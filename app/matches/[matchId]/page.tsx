@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState, useCallback } from "react";
+import { use, useEffect, useState, useCallback, useRef } from "react";
 import { useMatch, useMatchSets, useMatchEvents } from "@/hooks/useMatch";
 import { useInsertEvent, useUndoEvent, useStartMatch, useCompleteMatch, useAbandonMatch, useSyncSetScore, useReopenMatch, useAdvanceSet, useChangeSet } from "@/hooks/useMatchActions";
 import {
@@ -51,7 +51,7 @@ export default function LiveMatchPage({
   const supabase = createClient();
   const { data: org } = useOrganization();
 
-  const { data: match, isLoading: loadingMatch } = useMatch(matchId);
+  const { data: match, isLoading: loadingMatch, error: matchError, refetch: refetchMatch } = useMatch(matchId);
   const { data: sets, isLoading: loadingSets } = useMatchSets(matchId);
   const { data: events, isLoading: loadingEvents } = useMatchEvents(
     matchId,
@@ -86,6 +86,7 @@ export default function LiveMatchPage({
 
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [showAbandonDialog, setShowAbandonDialog] = useState(false);
+  const completingRef = useRef(false);
 
   // Load players from roster when match loads
   useEffect(() => {
@@ -173,7 +174,8 @@ export default function LiveMatchPage({
   }, [syncSetScore]);
 
   const handleMatchComplete = useCallback((matchState: MatchState) => {
-    if (matchState.isMatchComplete) {
+    if (matchState.isMatchComplete && !completingRef.current) {
+      completingRef.current = true;
       // Sync all set scores first, then complete
       const currentSets = useMatchStore.getState().sets;
       const setsToSync = currentSets
@@ -186,16 +188,43 @@ export default function LiveMatchPage({
 
       if (setsToSync.length > 0) {
         syncSetScore.mutate(setsToSync, {
-          onSuccess: () => completeMatch.mutate(),
+          onSuccess: () =>
+            completeMatch.mutate(undefined, {
+              onError: () => {
+                completingRef.current = false;
+              },
+            }),
+          onError: () => {
+            completingRef.current = false;
+          },
         });
       } else {
-        completeMatch.mutate();
+        completeMatch.mutate(undefined, {
+          onError: () => {
+            completingRef.current = false;
+          },
+        });
       }
     }
   }, [completeMatch, syncSetScore]);
 
   if (loadingMatch || loadingSets) {
     return <div className="text-center py-8">Cargando partido...</div>;
+  }
+
+  if (matchError && !match) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-4 py-8 px-4">
+        <div className="text-center text-destructive">No se pudo cargar el partido</div>
+        <div className="text-sm text-muted-foreground text-center">{matchError.message}</div>
+        <button
+          onClick={() => refetchMatch()}
+          className="px-4 py-2 bg-primary text-primary-foreground text-sm rounded-lg hover:bg-primary/90"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
   }
 
   if (!match) {
@@ -257,6 +286,7 @@ export default function LiveMatchPage({
   };
 
   const handleReopen = () => {
+    completingRef.current = false;
     reopenMatch.mutate();
   };
 
